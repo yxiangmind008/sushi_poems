@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- ✅ 移动端视口：禁止缩放防止微信内点击输入框时页面异常缩放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- ✅ 微信/移动端：强制使用最新内核渲染 -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="renderer" content="webkit">
+    <!-- ✅ iOS Safari 全屏模式 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <!-- ✅ 禁止电话号码自动检测（避免误识别） -->
+    <meta name="format-detection" content="telephone=no">
+
+    <title>苏轼诗词朗诵与赏析</title>
+
+    <!-- ✅ 微信/社交分享 Open Graph 标签 -->
+    <meta property="og:title" content="苏轼诗词朗诵与赏析">
+    <meta property="og:description" content="水调歌头、题西林壁等苏轼经典诗词，带朗诵与白话释义">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="yxiangmind">
+
+    <style>
+        /* ========== 全局基础 ========== */
+        * {
+            box-sizing: border-box;
+        }
+        html {
+            -webkit-text-size-adjust: 100%;           /* 防止 iOS 横屏字体放大 */
+            -webkit-tap-highlight-color: transparent; /* 去除移动端点击高亮 */
+            touch-action: manipulation;                /* 消除移动端 300ms 点击延迟 */
+        }
+        body {
+            /* ✅ 移动端 + 桌面端通用系统字体栈 */
+            font-family:
+                'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+                'Noto Sans SC', 'STSong', 'SimSun', 'Songti SC',
+                -apple-system, BlinkMacSystemFont, 'Segoe UI',
+                sans-serif;
+            background-color: #f4f1ea;
+            color: #333;
+            margin: 0;
+            padding: 20px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            /* ✅ 使用 dvh 兼容现代移动浏览器（解决地址栏遮挡问题） */
+            min-height: 100dvh;
+            -webkit-overflow-scrolling: touch;
+            /* 防止 iOS 弹性滚动导致 fixed 元素漂移 */
+            overflow-x: hidden;
+        }
+
+        /* ========== 标题 ========== */
+        h1 {
+            color: #5a3e2b;
+            letter-spacing: 2px;
+            border-bottom: 2px solid #5a3e2b;
+            padding-bottom: 10px;
+            text-align: center;
+            font-size: clamp(1.3rem, 5vw, 1.8rem);
+        }
+
+        /* ========== 诗词卡片 ========== */
+        .poem-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 24px;
+            padding: 18px 16px;
+            transition: transform 0.3s;
+            /* ✅ 避免移动端点击时出现奇怪的背景色 */
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 桌面端 hover，移动端用 active 替代 */
+        @media (hover: hover) {
+            .poem-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+            }
+        }
+        @media (hover: none) {
+            .poem-card:active {
+                transform: scale(0.99);
+            }
+        }
+
+        .poem-title {
+            font-size: clamp(1.1rem, 4vw, 1.5em);
+            text-align: center;
+            color: #8b5a2b;
+            margin-top: 0;
+        }
+        .poem-text {
+            font-size: clamp(1rem, 3.5vw, 1.2em);
+            line-height: 2.0;
+            text-align: center;
+            margin: 16px 0;
+            white-space: pre-line;
+            /* ✅ 支持长按选中复制 */
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .poem-explain {
+            background: #faf8f5;
+            padding: 12px 14px;
+            border-left: 4px solid #d2b48c;
+            line-height: 1.7;
+            font-size: clamp(0.85rem, 3vw, 1em);
+            color: #555;
+        }
+
+        /* ========== 朗诵按钮与进度条 ========== */
+        .audio-section {
+            margin-top: 16px;
+            width: 100%;
+        }
+        .read-btn {
+            display: block;
+            margin: 0 auto;
+            padding: 12px 28px;
+            min-height: 44px;                     /* ✅ iOS 推荐最小触摸目标 */
+            background-color: #8b5a2b;
+            color: #fff;
+            border: none;
+            border-radius: 22px;
+            font-size: 1em;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s;
+            /* ✅ 移动端触摸优化 */
+            touch-action: manipulation;
+            -webkit-appearance: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        @media (hover: hover) {
+            .read-btn:hover {
+                background-color: #5a3e2b;
+            }
+        }
+        @media (hover: none) {
+            .read-btn:active {
+                background-color: #5a3e2b;
+                transform: scale(0.96);
+            }
+        }
+        .read-btn.reading {
+            background-color: #d9534f;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .progress-container {
+            width: 80%;
+            height: 5px;
+            background-color: #e0e0e0;
+            border-radius: 3px;
+            margin: 12px auto 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .progress-container.active {
+            opacity: 1;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #8b5a2b;
+            width: 0%;
+            border-radius: 3px;
+            transition: width 0.1s linear;
+        }
+
+        /* ========== 底部版权 ========== */
+        footer {
+            margin-top: auto;
+            padding-top: 30px;
+            padding-bottom: 20px;
+            color: #8b5a2b;
+            font-size: 0.85em;
+            letter-spacing: 1px;
+        }
+
+        /* ========== 意见反馈（移动端全面修复） ========== */
+        .feedback-toggle {
+            position: fixed;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: #8b5a2b;
+            color: white;
+            padding: 14px 6px;
+            min-height: 44px;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            writing-mode: vertical-rl;
+            letter-spacing: 3px;
+            font-size: 0.95em;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.15);
+            z-index: 1000;
+            transition: padding 0.3s, background-color 0.3s;
+            /* ✅ 移动端触摸优化 */
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        @media (hover: hover) {
+            .feedback-toggle:hover {
+                padding: 14px 10px;
+                background-color: #5a3e2b;
+            }
+        }
+        @media (hover: none) {
+            .feedback-toggle:active {
+                background-color: #5a3e2b;
+            }
+        }
+
+        .feedback-panel {
+            position: fixed;
+            left: -100vw;                         /* ✅ 用 vw 替代固定 px，适配窄屏 */
+            top: 50%;
+            transform: translateY(-50%);
+            width: min(300px, 85vw);              /* ✅ 不超过屏幕 85% */
+            max-height: min(500px, 70vh);          /* ✅ 不超过屏幕 70% */
+            background: #fff;
+            box-shadow: 2px 0 12px rgba(0,0,0,0.2);
+            border-radius: 0 8px 8px 0;
+            padding: 18px 16px;
+            z-index: 999;
+            transition: left 0.35s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            /* ✅ 移动端滚动 */
+            -webkit-overflow-scrolling: touch;
+            overflow-y: auto;
+        }
+        .feedback-panel.open {
+            left: 0;
+        }
+        .feedback-panel h3 {
+            margin-top: 0;
+            color: #5a3e2b;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+            font-size: clamp(1rem, 3.5vw, 1.2em);
+        }
+        .feedback-panel input,
+        .feedback-panel textarea {
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 16px;                      /* ✅ 防止 iOS 缩放 */
+            -webkit-appearance: none;
+            outline: none;
+        }
+        .feedback-panel input:focus,
+        .feedback-panel textarea:focus {
+            border-color: #8b5a2b;
+        }
+        .feedback-panel textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        .feedback-panel button.submit-btn {
+            background-color: #8b5a2b;
+            color: white;
+            border: none;
+            padding: 12px;
+            min-height: 44px;                     /* ✅ iOS 最小触摸目标 */
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-family: inherit;
+            font-size: 1em;
+            touch-action: manipulation;
+            -webkit-appearance: none;
+        }
+        @media (hover: hover) {
+            .feedback-panel button.submit-btn:hover {
+                background-color: #5a3e2b;
+            }
+        }
+        .message-list {
+            margin-top: 12px;
+            flex-grow: 1;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .message-item {
+            background: #faf8f5;
+            padding: 8px 10px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            word-break: break-all;                /* ✅ 防止长文本溢出 */
+        }
+        .message-item .name {
+            font-weight: bold;
+            color: #8b5a2b;
+            margin-bottom: 4px;
+        }
+
+        /* ✅ 遮罩层：点击空白区域关闭面板（移动端友好） */
+        .feedback-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 998;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s;
+        }
+        .feedback-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ========== 不支持语音播报的提示（移动端常见） ========== */
+        .tts-hint {
+            display: none;
+            text-align: center;
+            color: #999;
+            font-size: 0.8em;
+            margin-top: 8px;
+        }
+        .tts-hint.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ✅ 遮罩层 -->
+    <div class="feedback-overlay" id="feedbackOverlay" onclick="toggleFeedback()"></div>
+
+    <!-- 意见反馈悬浮入口 -->
+    <div class="feedback-toggle" id="feedbackToggle" onclick="toggleFeedback()">意见反馈</div>
+
+    <!-- 意见反馈面板 -->
+    <div class="feedback-panel" id="feedbackPanel">
+        <h3>留下您的感悟</h3>
+        <input type="text" id="fbName" placeholder="您的昵称 (选填)" maxlength="20">
+        <textarea id="fbMessage" placeholder="写下您的意见、建议或读诗感悟..." maxlength="500"></textarea>
+        <button class="submit-btn" onclick="submitFeedback()">提交留言</button>
+
+        <div class="message-list" id="messageList">
+            <!-- 留言会动态插入到这里 -->
+        </div>
+    </div>
+
+    <h1>苏轼诗词朗诵与赏析</h1>
+
+    <!-- 诗词卡片1 -->
+    <div class="poem-card">
+        <h2 class="poem-title">水调歌头·明月几时有</h2>
+        <div class="poem-text" id="poem1">明月几时有？ 把酒问青天。
+不知天上宫阙， 今夕是何年。
+我欲乘风归去， 又恐琼楼玉宇， 高处不胜寒。
+起舞弄清影， 何似在人间。
+
+转朱阁， 低绮户， 照无眠。
+不应有恨， 何事长向别时圆？
+人有悲欢离合， 月有阴晴圆缺， 此事古难全。
+但愿人长久， 千里共婵娟。</div>
+        <div class="poem-explain">
+            <strong>【白话释义】</strong><br>
+            明月是从什么时候开始有的呢？我端起酒杯遥问苍天。不知道天上的宫殿，今晚是哪一年。我想凭借着风力回到天上去看一看，又担心美玉砌成的楼宇，太高了我经受不住寒冷。起身舞蹈玩赏着月光下自己清朗的影子，月宫哪里比得上在人间。月儿转过朱红色的楼阁，低低地挂在雕花的窗户上，照着没有睡意的自己。明月不应该对人们有什么怨恨吧，可又为什么总是在人们离别之时才圆呢？人有悲欢离合的变迁，月有阴晴圆缺的转换，这事儿自古以来就很难周全。但愿人们岁岁平安，即使相隔千里，也能共享这美好的月光。
+        </div>
+        <div class="audio-section">
+            <button class="read-btn" onclick="toggleRead('poem1', this)">点击朗诵</button>
+            <div class="progress-container" id="progress-poem1">
+                <div class="progress-bar"></div>
+            </div>
+            <div class="tts-hint" id="hint-poem1">💡 如无法朗诵，可尝试用系统自带浏览器打开</div>
+        </div>
+    </div>
+
+    <!-- 诗词卡片2 -->
+    <div class="poem-card">
+        <h2 class="poem-title">题西林壁</h2>
+        <div class="poem-text" id="poem2">横看成岭侧成峰， 远近高低各不同。
+不识庐山真面目， 只缘身在此山中。</div>
+        <div class="poem-explain">
+            <strong>【白话释义】</strong><br>
+            从正面看庐山山岭连绵起伏，从侧面看庐山山峰耸立，从远处、近处、高处、低处看庐山，庐山呈现各种不同的样子。我之所以认不清庐山真正的面貌，是因为我自身处在庐山之中。
+        </div>
+        <div class="audio-section">
+            <button class="read-btn" onclick="toggleRead('poem2', this)">点击朗诵</button>
+            <div class="progress-container" id="progress-poem2">
+                <div class="progress-bar"></div>
+            </div>
+            <div class="tts-hint" id="hint-poem2">💡 如无法朗诵，可尝试用系统自带浏览器打开</div>
+        </div>
+    </div>
+
+    <!-- 底部版权信息 -->
+    <footer>
+        copyright: yxiangmind
+    </footer>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ==================== ✅ 语音播报：完整安全检测 ====================
+        const synth = window.speechSynthesis;
+        let currentUtterance = null;
+        let currentButton = null;
+        let currentProgressBar = null;
+        let progressInterval = null;
+        let voices = [];
+
+        // ✅ 安全检测：SpeechSynthesis 是否可用
+        const ttsSupported = (function checkTTSSupport() {
+            if (!synth) return false;
+            // 某些移动端有 speechSynthesis 对象但实际不可用
+            try {
+                const testUtterance = new SpeechSynthesisUtterance('');
+                testUtterance.volume = 0;
+                testUtterance.rate = 1;
+                return true;
+            } catch (e) {
+                return false;
+            }
+        })();
+
+        function populateVoices() {
+            try {
+                voices = synth.getVoices();
+            } catch (e) {
+                voices = [];
+            }
+        }
+
+        if (ttsSupported) {
+            populateVoices();
+            if (synth.onvoiceschanged !== undefined) {
+                synth.onvoiceschanged = populateVoices;
+            }
+        } else {
+            // ✅ 不支持语音播报时，显示提示并禁用按钮
+            document.querySelectorAll('.read-btn').forEach(function(btn) {
+                btn.textContent = '⚠️ 当前浏览器不支持朗诵';
+                btn.style.opacity = '0.6';
+                btn.style.cursor = 'not-allowed';
+                btn.disabled = true;
+            });
+            document.querySelectorAll('.tts-hint').forEach(function(hint) {
+                hint.classList.add('show');
+            });
+        }
+
+        window.toggleRead = function(elementId, button) {
+            // ✅ 如果不支持 TTS，直接返回
+            if (!ttsSupported) {
+                var hint = document.getElementById('hint-' + elementId);
+                if (hint) hint.classList.add('show');
+                return;
+            }
+
+            var progressBarContainer = document.getElementById('progress-' + elementId);
+            var progressBar = progressBarContainer.querySelector('.progress-bar');
+
+            // 如果当前正在朗读，点击则停止
+            if (synth.speaking || synth.pending) {
+                try { synth.cancel(); } catch(e) {}
+                clearInterval(progressInterval);
+                if (currentButton) {
+                    currentButton.classList.remove('reading');
+                    currentButton.innerText = '点击朗诵';
+                }
+                if (currentProgressBar) {
+                    currentProgressBar.style.width = '0%';
+                    currentProgressBar.parentElement.classList.remove('active');
+                }
+
+                // 如果点击的是正在朗读的按钮，则仅停止
+                if (currentButton === button) {
+                    currentButton = null;
+                    currentProgressBar = null;
+                    return;
+                }
+            }
+
+            var textElement = document.getElementById(elementId);
+            var textToRead = textElement.innerText;
+
+            try {
+                currentUtterance = new SpeechSynthesisUtterance(textToRead);
+            } catch (e) {
+                console.warn('SpeechSynthesisUtterance 创建失败:', e);
+                alert('语音播报初始化失败，请尝试刷新页面或更换浏览器');
+                return;
+            }
+
+            // 设置朗读参数
+            currentUtterance.lang = 'zh-CN';
+            currentUtterance.rate = 0.85;
+            currentUtterance.pitch = 1.0;
+            currentUtterance.volume = 1.0;
+
+            // ✅ 安全选择中文语音
+            try {
+                var zhVoices = voices.filter(function(v) {
+                    return v && v.lang && v.lang.indexOf('zh') === 0;
+                });
+                if (zhVoices.length > 0) {
+                    // 优先选择本地语音（localService），音质更好
+                    var localVoice = zhVoices.find(function(v) { return v.localService; }) || zhVoices[0];
+                    currentUtterance.voice = localVoice;
+                }
+            } catch (e) {
+                // 忽略语音选择错误
+            }
+
+            // 按钮状态变为"朗读中"
+            button.classList.add('reading');
+            button.innerText = '停止朗诵';
+            currentButton = button;
+
+            // 进度条
+            progressBarContainer.classList.add('active');
+            progressBar.style.width = '0%';
+            currentProgressBar = progressBar;
+
+            // ✅ 时间模拟进度条（避免移动端 onboundary 事件不支持）
+            var estimatedDurationMs = Math.max((textToRead.length / 0.85 / 3.0) * 1000, 2000);
+            var startTime = Date.now();
+
+            clearInterval(progressInterval);
+            progressInterval = setInterval(function() {
+                var elapsedTime = Date.now() - startTime;
+                var progress = Math.min((elapsedTime / estimatedDurationMs) * 100, 99);
+                currentProgressBar.style.width = progress + '%';
+            }, 150);
+
+            // 朗读结束回调
+            currentUtterance.onend = function() {
+                clearInterval(progressInterval);
+                button.classList.remove('reading');
+                button.innerText = '点击朗诵';
+                progressBar.style.width = '100%';
+                setTimeout(function() {
+                    progressBar.style.width = '0%';
+                    progressBarContainer.classList.remove('active');
+                }, 800);
+                currentButton = null;
+                currentProgressBar = null;
+            };
+
+            // ✅ 朗读出错回调（移动端常见）
+            currentUtterance.onerror = function(event) {
+                console.warn('TTS 错误:', event);
+                clearInterval(progressInterval);
+                button.classList.remove('reading');
+                button.innerText = '点击朗诵';
+                progressBar.style.width = '0%';
+                progressBarContainer.classList.remove('active');
+                currentButton = null;
+                currentProgressBar = null;
+
+                // 显示提示
+                var hint = document.getElementById('hint-' + elementId);
+                if (hint) hint.classList.add('show');
+            };
+
+            // ✅ 开始朗读（某些移动端需要延时）
+            try {
+                // iOS Safari 有时需要先 cancel 再 speak
+                synth.cancel();
+                setTimeout(function() {
+                    synth.speak(currentUtterance);
+                }, 50);
+            } catch (e) {
+                console.warn('speak 失败:', e);
+                alert('语音播报启动失败，请尝试更换浏览器');
+            }
+        };
+
+        // ==================== ✅ 意见反馈逻辑（增强版） ====================
+        window.toggleFeedback = function() {
+            var panel = document.getElementById('feedbackPanel');
+            var overlay = document.getElementById('feedbackOverlay');
+            var isOpen = panel.classList.contains('open');
+
+            if (isOpen) {
+                panel.classList.remove('open');
+                overlay.classList.remove('show');
+                // ✅ 关闭时 blur 输入框，收起键盘
+                document.activeElement.blur();
+            } else {
+                panel.classList.add('open');
+                overlay.classList.add('show');
+            }
+        };
+
+        window.submitFeedback = function() {
+            var nameInput = document.getElementById('fbName');
+            var messageInput = document.getElementById('fbMessage');
+            var name = nameInput.value.trim() || '匿名访客';
+            var message = messageInput.value.trim();
+
+            if (message === '') {
+                alert('留言内容不能为空哦~');
+                messageInput.focus();
+                return;
+            }
+
+            var messageList = document.getElementById('messageList');
+            var messageItem = document.createElement('div');
+            messageItem.className = 'message-item';
+
+            // ✅ 安全的文本插入（防止 XSS）
+            var nameDiv = document.createElement('div');
+            nameDiv.className = 'name';
+            nameDiv.textContent = name;
+
+            var contentDiv = document.createElement('div');
+            contentDiv.className = 'content';
+            contentDiv.textContent = message;
+
+            messageItem.appendChild(nameDiv);
+            messageItem.appendChild(contentDiv);
+
+            messageList.insertBefore(messageItem, messageList.firstChild);
+
+            nameInput.value = '';
+            messageInput.value = '';
+
+            // ✅ 提交成功后自动关闭面板（移动端友好）
+            setTimeout(function() {
+                window.toggleFeedback();
+            }, 600);
+        };
+
+        // ==================== ✅ 键盘弹出时面板位置修复 ====================
+        // 移动端软键盘弹出时，fixed 元素可能不跟随。用 visualViewport 监听。
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', function() {
+                var panel = document.getElementById('feedbackPanel');
+                if (panel.classList.contains('open')) {
+                    // 让面板滚动到可见区域
+                    panel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+            });
+        }
+
+        // ==================== ✅ 微信内置浏览器检测 & 友好提示 ====================
+        var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+        if (isWeChat) {
+            console.log('检测到微信内置浏览器');
+            // 微信内 TTS 通常不可用，提前显示提示
+            document.querySelectorAll('.tts-hint').forEach(function(hint) {
+                hint.classList.add('show');
+                hint.textContent = '💡 微信内暂不支持朗诵，请点击右上角「在浏览器中打开」';
+            });
+            // 微信内禁用朗诵按钮
+            if (!ttsSupported) {
+                document.querySelectorAll('.read-btn').forEach(function(btn) {
+                    btn.textContent = '请在浏览器中打开';
+                    btn.style.opacity = '0.6';
+                    btn.style.cursor = 'not-allowed';
+                    btn.disabled = true;
+                });
+            }
+        }
+
+    })();
+    </script>
+</body>
+</html>
